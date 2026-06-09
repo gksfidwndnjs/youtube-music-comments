@@ -1,0 +1,8 @@
+# Local Claude Code / editor settings
+.claude/
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
