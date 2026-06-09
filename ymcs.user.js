@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YMCS - YouTube Music Comments
 // @namespace    https://github.com/gksfidwndnjs/youtube-music-comments
-// @version      1.1.0
+// @version      1.1.1
 // @description  Show song comments on desktop YouTube Music (sort, replies, load more) — comments that are otherwise mobile-only.
 // @description:ko  데스크톱 YouTube Music에 곡 댓글 표시 (정렬·답글·더보기 지원, 모바일에서만 보이는 댓글을 PC 웹에서도)
 // @description:ja  デスクトップ版 YouTube Music に曲のコメントを表示（並び替え・返信・続きを読む対応、モバイル限定のコメントを PC でも）
@@ -27,10 +27,9 @@
   const LOG = '[YMCS]';
   const DEBUG = false; // true면 요청/응답 진단 로그를 콘솔에 남긴다.
 
-  // ytcfg에서 값을 못 읽는 경우의 폴백. WEB(YT Music의 WEB_REMIX 아님) 클라이언트
-  // 기준이며, 키는 YouTube가 공개적으로 노출하는 WEB innertube 키다.
+  // ytcfg에서 clientVersion을 못 읽을 때의 폴백(WEB 클라이언트 기준).
+  // API 키는 페이지의 ytcfg에서만 읽는다 — 소스에 박아두지 않는다.
   const FALLBACK_WEB_CLIENT_VERSION = '2.20240101.00.00';
-  const FALLBACK_API_KEY = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
 
   // ── i18n ─────────────────────────────────────────────────────────────
   // UI 문자열은 사용자 언어로 출력한다. 미수록 언어는 영어로 폴백한다.
@@ -207,7 +206,7 @@
   }
 
   function getApiKey() {
-    return getYtcfg('INNERTUBE_API_KEY') || FALLBACK_API_KEY;
+    return getYtcfg('INNERTUBE_API_KEY');
   }
 
   // 댓글 엔드포인트는 WEB_REMIX(YT Music) 컨텍스트로는 빈 패널을 돌려준다.
@@ -234,11 +233,13 @@
   // youtube.com으로의 InnerTube POST. music.youtube.com에서 보내는
   // 교차 출처 요청이라 fetch는 CORS에 막힌다 → GM_xmlhttpRequest(+@connect)로 우회.
   function innertubeFetch(endpoint, body) {
+    const key = getApiKey();
+    if (!key) return Promise.reject(new Error('INNERTUBE_API_KEY not found in ytcfg'));
     const url =
       'https://www.youtube.com/youtubei/v1/' +
       endpoint +
       '?key=' +
-      encodeURIComponent(getApiKey()) +
+      encodeURIComponent(key) +
       '&prettyPrint=false';
     const context = buildWebContext();
     const payload = Object.assign({ context }, body);
